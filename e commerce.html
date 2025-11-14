@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopEasy - E-Commerce Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://kit.fontawesome.com/yourkit.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">🛒 ShopEasy</a>
+      <div id="userArea" class="text-white">You are not logged in.</div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <section id="home" class="mb-4">
+      <h2>Welcome to ShopEasy</h2>
+      <p>Your one-stop online shopping destination!</p>
+    </section>
+
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <h3>Register</h3>
+        <input type="text" id="regName" class="form-control" placeholder="Enter Name" />
+        <input type="email" id="regEmail" class="form-control" placeholder="Enter Email" />
+        <input type="password" id="regPass" class="form-control" placeholder="Enter Password" />
+        <button id="registerBtn" class="btn btn-success mt-2">Register</button>
+        <p id="regMsg"></p>
+      </div>
+      <div class="col-md-6">
+        <h3>Login</h3>
+        <input type="email" id="loginEmail" class="form-control" placeholder="Enter Email" />
+        <input type="password" id="loginPass" class="form-control" placeholder="Enter Password" />
+        <button id="loginBtn" class="btn btn-primary mt-2">Login</button>
+        <p id="loginMsg"></p>
+      </div>
+    </div>
+
+    <section id="products" class="mb-4">
+      <h3>Products</h3>
+      <div id="productList" class="row"></div>
+    </section>
+
+    <section id="wishlistSection" class="mb-4">
+      <h3>Your Wishlist</h3>
+      <ul id="wishlist" class="list-group"></ul>
+    </section>
+
+    <section id="ordersSection" class="mb-4">
+      <h3>Your Orders</h3>
+      <ul id="ordersList" class="list-group"></ul>
+    </section>
+
+    <section id="reviewsSection" class="mb-4">
+      <h3>Customer Reviews</h3>
+      <textarea id="reviewInput" class="form-control" placeholder="Write your review..."></textarea>
+      <button id="postReview" class="btn btn-warning mt-2">Post Review</button>
+      <ul id="reviews" class="list-group mt-2"></ul>
+    </section>
+
+    <section id="contact" class="mb-4">
+      <h3>Customer Care</h3>
+      <p>Email: <a href="mailto:support@shopeasy.com">support@shopeasy.com</a></p>
+      <p>Call: +91 98765 43210</p>
+    </section>
+
+    <section id="about" class="mb-4">
+      <h3>About Us</h3>
+      <p>ShopEasy is a demo e-commerce portal built for learning and academic purposes.</p>
+    </section>
+  </div>
+
+  <footer class="bg-dark text-white text-center py-3">
+    © 2025 ShopEasy. All Rights Reserved.
+  </footer>
+
+  <script src="script.js">
+
+
+import { renderProducts } from './products.js';
+import { renderWishlist } from './wishlist.js';
+import { renderOrders } from './orders.js';
+import { renderReviews } from './reviews.js';
+import { initAuth } from './auth.js';
+import { $ } from './utils.js';
+
+export function renderUserArea() {
+  const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+  const area = $('#userArea');
+  area.textContent = user ? `Welcome, ${user.name}` : 'You are not logged in.';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initAuth();
+  renderProducts();
+  renderWishlist();
+  renderOrders();
+  renderReviews();
+  renderUserArea();
+});
+import { $, validateEmail } from './utils.js';
+import { renderUserArea } from './main.js';
+
+export function initAuth() {
+  $('#registerBtn').addEventListener('click', register);
+  $('#loginBtn').addEventListener('click', login);
+}
+
+function register() {
+  const name = $('#regName').value.trim();
+  const email = $('#regEmail').value.trim();
+  const pass = $('#regPass').value.trim();
+  const msg = $('#regMsg');
+
+  if (!name || !email || !pass) {
+    msg.textContent = 'All fields are required!';
+    msg.style.color = 'red';
+    return;
+  }
+  if (!validateEmail(email)) {
+    msg.textContent = 'Invalid email format!';
+    msg.style.color = 'red';
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  if (users.find((u) => u.email === email)) {
+    msg.textContent = 'User already exists!';
+    msg.style.color = 'red';
+    return;
+  }
+
+  users.push({ name, email, password: pass });
+  localStorage.setItem('users', JSON.stringify(users));
+  msg.style.color = 'green';
+  msg.textContent = 'Registered successfully!';
+}
+
+function login() {
+  const email = $('#loginEmail').value.trim();
+  const pass = $('#loginPass').value.trim();
+  const msg = $('#loginMsg');
+
+  const users = JSON.parse(localStorage.getItem('users') || '[]');
+  const user = users.find((u) => u.email === email && u.password === pass);
+
+  if (!user) {
+    msg.textContent = 'Invalid credentials.';
+    msg.style.color = 'red';
+    return;
+  }
+
+  localStorage.setItem('currentUser', JSON.stringify(user));
+  msg.style.color = 'green';
+  msg.textContent = 'Logged in successfully!';
+  renderUserArea();
+}
+import { $, createEl } from './utils.js';
+import { addToWishlist } from './wishlist.js';
+import { placeOrder } from './orders.js';
+
+const sampleProducts = [
+  { id: 1, title: 'Smartphone', price: 12000 },
+  { id: 2, title: 'Headphones', price: 1500 },
+  { id: 3, title: 'Laptop', price: 48000 },
+  { id: 4, title: 'Smartwatch', price: 2500 },
+];
+
+localStorage.setItem('products', JSON.stringify(sampleProducts));
+
+export function renderProducts() {
+  const container = $('#productList');
+  container.innerHTML = '';
+
+  sampleProducts.forEach((p) => {
+    const col = createEl('div', 'col-md-3');
+    const card = createEl('div', 'card');
+    const img = createEl('div', 'card-img-top bg-light d-flex align-items-center justify-content-center');
+    img.style.height = '150px';
+    img.textContent = 'Image';
+
+    const body = createEl('div', 'card-body');
+    const title = createEl('h5', 'card-title');
+    title.textContent = p.title;
+
+    const price = createEl('p', 'card-text');
+    price.textContent = `₹${p.price}`;
+
+    const addW = createEl('button', 'btn btn-outline-primary btn-sm me-2');
+    addW.textContent = 'Wishlist';
+    addW.onclick = () => addToWishlist(p);
+
+    const buy = createEl('button', 'btn btn-primary btn-sm');
+    buy.textContent = 'Buy Now';
+    buy.onclick = () => placeOrder(p);
+
+    body.append(title, price, addW, buy);
+    card.append(img, body);
+    col.appendChild(card);
+    container.appendChild(col);
+  });
+}
+import { $ } from './utils.js';
+
+function getWishlist() {
+  return JSON.parse(localStorage.getItem('wishlist') || '[]');
+}
+
+function setWishlist(w) {
+  localStorage.setItem('wishlist', JSON.stringify(w));
+}
+
+export function addToWishlist(product) {
+  const w = getWishlist();
+  if (w.find((x) => x.id === product.id)) return alert('Already in wishlist');
+  w.push(product);
+  setWishlist(w);
+  renderWishlist();
+  alert('Added to wishlist!');
+}
+
+export function renderWishlist() {
+  const ul = $('#wishlist');
+  ul.innerHTML = '';
+  getWishlist().forEach((p) => {
+    const li = document.createElement('li');
+    li.className = 'list-group-item';
+    li.textContent = `${p.title} — ₹${p.price}`;
+    ul.appendChild(li);
+  });
+}
+import { $ } from './utils.js';
+
+function getOrders() {
+  return JSON.parse(localStorage.getItem('orders') || '[]');
+}
+
+function setOrders(o) {
+  localStorage.setItem('orders', JSON.stringify(o));
+}
+
+export function placeOrder(product) {
+  const orders = getOrders();
+  orders.push({ ...product, date: new Date().toLocaleString() });
+  setOrders(orders);
+  renderOrders();
+  alert('Order placed successfully!');
+}
+
+export function renderOrders() {
+  const ul = $('#ordersList');
+  ul.innerHTML = '';
+  getOrders().forEach((o) => {
+    const li = document.createElement('li');
+    li.className = 'list-group-item';
+    li.textContent = `${o.title} — ₹${o.price} (on ${o.date})`;
+    ul.appendChild(li);
+  });
+}
+import { $ } from './utils.js';
+
+function getReviews() {
+  return JSON.parse(localStorage.getItem('reviews') || '[]');
+}
+
+function setReviews(r) {
+  localStorage.setItem('reviews', JSON.stringify(r));
+}
+
+export function renderReviews() {
+  const list = $('#reviews');
+  list.innerHTML = '';
+  getReviews().forEach((r) => {
+    const li = document.createElement('li');
+    li.className = 'list-group-item';
+    li.textContent = `${r.name}: ${r.text} (${r.date})`;
+    list.appendChild(li);
+  });
+}
+
+export function initReviewPosting() {
+  $('#postReview').addEventListener('click', () => {
+    const txt = $('#reviewInput').value.trim();
+    if (!txt) return alert('Write something first!');
+    const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    const name = u ? u.name : 'Guest';
+    const reviews = getReviews();
+    reviews.push({ name, text: txt, date: new Date().toLocaleString() });
+    setReviews(reviews);
+    $('#reviewInput').value = '';
+    renderReviews();
+    alert('Review posted!');
+  });
+}
+export const $ = (sel) => document.querySelector(sel);
+
+export const createEl = (tag, cls) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  return el;
+};
+
+export const validateEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
+</script>
+</body>
+</html>
